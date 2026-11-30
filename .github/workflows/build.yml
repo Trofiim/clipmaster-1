@@ -51,6 +51,7 @@ jobs:
                   settings.setDomStorageEnabled(true);
 
                   web.setWebViewClient(new WebViewClient());
+
                   web.addJavascriptInterface(
                       new VideoBridge(), "AndroidClipper"
                   );
@@ -133,9 +134,12 @@ jobs:
               }
 
               public class VideoBridge {
+
                   @JavascriptInterface
                   public void trimVideo(
-                      int seconds, int clipCount
+                      int seconds,
+                      int clipCount,
+                      String ratio
                   ) {
                       if (selectedVideo == null) {
                           sendResult(
@@ -153,7 +157,7 @@ jobs:
                           selectedVideo,
                           seconds,
                           clipCount,
-                          ratio
+                          ratio,
                           new VideoTrimmer.Callback() {
                               @Override
                               public void onSuccess(
@@ -176,6 +180,7 @@ jobs:
               }
           }
           EOF
+
       
             
       
