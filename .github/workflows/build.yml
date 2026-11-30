@@ -153,6 +153,7 @@ jobs:
                           selectedVideo,
                           seconds,
                           clipCount,
+                          ratio
                           new VideoTrimmer.Callback() {
                               @Override
                               public void onSuccess(
