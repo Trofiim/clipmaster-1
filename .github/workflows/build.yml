@@ -610,6 +610,7 @@ jobs:
         run: |
           python3 clipmaster-patch.py
           python3 clipmaster-link.py
+          python3 clipmaster-ai.py
 
       - name: Setup Java
         uses: actions/setup-java@v4
