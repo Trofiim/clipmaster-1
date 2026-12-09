@@ -606,6 +606,11 @@ jobs:
           EOF
 
 
+      - name: Apply native helpers and video-link import
+        run: |
+          python3 clipmaster-patch.py
+          python3 clipmaster-link.py
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
