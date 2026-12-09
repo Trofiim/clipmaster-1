@@ -118,7 +118,7 @@ bridge = r'''
                   }
 '''
 if "public void downloadVideoFromUrl(String address)" not in activity:
-    end = activity.rfind("\n              }\n          }")
+    end = activity.rfind("\n    }\n}")
     if end < 0: raise SystemExit("VideoBridge end missing")
     activity = activity[:end] + "\n" + bridge + activity[end:]
 activity_path.write_text(activity, encoding="utf-8")

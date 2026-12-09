@@ -135,7 +135,7 @@ bridge_methods = r'''
                   }
 '''
 if "shareLatestClip(String caption)" not in activity:
-    bridge_end = activity.rfind("\n              }\n          }")
+    bridge_end = activity.rfind("\n    }\n}")
     if bridge_end < 0:
         raise SystemExit("Не найден конец VideoBridge.")
     activity = activity[:bridge_end] + "\n" + bridge_methods + activity[bridge_end:]
