@@ -615,6 +615,7 @@ jobs:
           python3 clipmaster-captions.py
           python3 clipmaster-captions-bridge.py
           python3 clipmaster-format.py
+          python3 clipmaster-subtitle-timefix.py
 
       - name: Setup Java
         uses: actions/setup-java@v4
