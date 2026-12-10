@@ -128,11 +128,64 @@ document.getElementById('subtitleFile').addEventListener('change', function() {
   };
   reader.readAsText(file);
 });
+function cmBuildFallbackMoments() {
+  const cueRegex = /(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})\s*[\r\n]+([\s\S]*?)(?=\r?\n\r?\n|\r?\n\d+\s*\r?\n|$)/g;
+  const cues = [];
+  let match;
+  while ((match = cueRegex.exec(cmSubtitleText)) !== null) {
+    const start = Number(match[1])*3600 + Number(match[2])*60 + Number(match[3]) + Number(match[4])/1000;
+    const end = Number(match[5])*3600 + Number(match[6])*60 + Number(match[7]) + Number(match[8])/1000;
+    const text = String(match[9] || '').replace(/\s+/g,' ').trim();
+    if (end > start && text) cues.push({start:start,end:end,text:text});
+  }
+  if (!cues.length) return [];
+  const wanted = Math.max(8, Math.min(120, parseInt(document.getElementById('seconds').value,10) || 15));
+  const maxCount = Math.max(1, Math.min(10, parseInt(document.getElementById('count').value,10) || 5));
+  const terms = ['почему','важно','ошибка','секрет','никогда','самый','самая','потому','деньги','проблем','результат','неожидан','вопрос','ответ','однако','главное','запомните','представьте','впервые','лучше','хуже','вывод','итог','на самом деле','но ','если ','как сделать','что делать','это значит'];
+  const candidates = [];
+  const duration = Math.max(cmSubtitleMax, cues[cues.length-1].end);
+  const step = Math.max(3, wanted * 0.45);
+  for (let start=0; start < duration; start += step) {
+    const end = Math.min(duration, start + wanted);
+    if (end-start < Math.min(6,wanted*0.55)) continue;
+    const chosen = cues.filter(c => c.end > start && c.start < end);
+    if (!chosen.length) continue;
+    const text = chosen.map(c=>c.text).join(' ');
+    const lower = text.toLowerCase();
+    let score = Math.min(text.length, 500) / 80;
+    terms.forEach(term => { let pos=-1; while((pos=lower.indexOf(term,pos+1))>=0) score += term.length>6 ? 1.8 : 0.8; });
+    if (/[!?]/.test(text)) score += 1.2;
+    if (chosen.length >= 3) score += 0.7;
+    candidates.push({start_seconds:Math.max(0,start),end_seconds:end,title:'Фрагмент '+(candidates.length+1),reason:'Автоматический подбор по содержанию и плотности речи.',score:score});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const picked=[];
+  for (const candidate of candidates) {
+    if (picked.every(p=>candidate.end_seconds<=p.start_seconds || candidate.start_seconds>=p.end_seconds)) picked.push(candidate);
+    if (picked.length>=maxCount) break;
+  }
+  picked.sort((a,b)=>a.start_seconds-b.start_seconds);
+  return picked;
+}
+
 window.onAiAnalysisResult = function(raw) {
   let response; try { response = JSON.parse(raw); } catch(e) { document.getElementById('aiStatus').textContent = 'Ошибка чтения ответа AI.'; return; }
   if (!response.ok) { document.getElementById('aiStatus').textContent = 'Ошибка AI: ' + (response.message || 'повтори позже'); return; }
   let answer = String(response.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  let items; try { items = JSON.parse(answer); } catch(e) { document.getElementById('aiStatus').textContent = 'AI не вернул список таймкодов. Повтори анализ.'; document.getElementById('aiResults').textContent = answer.slice(0,1800); return; }
+  let items;
+  try {
+    const first = answer.indexOf('['), last = answer.lastIndexOf(']');
+    if (first >= 0 && last > first) answer = answer.slice(first,last+1);
+    items = JSON.parse(answer);
+  } catch(e) {
+    items = cmBuildFallbackMoments();
+    if (!items.length) {
+      document.getElementById('aiStatus').textContent = 'AI не вернул список моментов, а в субтитрах не удалось найти фрагменты.';
+      document.getElementById('aiResults').textContent = answer.slice(0,1200);
+      return;
+    }
+    document.getElementById('aiStatus').textContent = 'AI вернул неподходящий формат. Ниже — автоматический подбор по субтитрам на телефоне.';
+  }
   const results = document.getElementById('aiResults'); results.innerHTML = '';
   const valid = (Array.isArray(items) ? items : []).filter(x => Number.isFinite(Number(x.start_seconds)) && Number.isFinite(Number(x.end_seconds)) && Number(x.start_seconds) >= 0 && Number(x.end_seconds) > Number(x.start_seconds) && Number(x.end_seconds) <= cmSubtitleMax + 1 && Number(x.end_seconds)-Number(x.start_seconds) <= 180).slice(0,10);
   if (!valid.length) { document.getElementById('aiStatus').textContent = 'Нет корректных моментов. Попробуй повторить анализ.'; return; }
