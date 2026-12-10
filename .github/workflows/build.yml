@@ -612,6 +612,8 @@ jobs:
           python3 clipmaster-link.py
           python3 clipmaster-ai.py
           python3 clipmaster-stt.py
+          python3 clipmaster-captions.py
+          python3 clipmaster-captions-bridge.py
 
       - name: Setup Java
         uses: actions/setup-java@v4
